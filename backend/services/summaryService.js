@@ -1,9 +1,5 @@
 /**
  * Formats file size in bytes to a human-readable string.
- * Supports: B, KB, MB, GB.
- * 
- * @param {number} bytes - The file size in bytes.
- * @returns {string} - Formatted size (e.g., "512 B", "12.45 KB").
  */
 function formatFileSize(bytes) {
   if (bytes === 0) return '0 B';
@@ -11,6 +7,17 @@ function formatFileSize(bytes) {
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+/**
+ * Helper to collect all unique columns across all rows.
+ */
+function collectColumns(parsedData) {
+  const columnSet = new Set();
+  parsedData.forEach(row => {
+    Object.keys(row).forEach(key => columnSet.add(key));
+  });
+  return Array.from(columnSet);
 }
 
 /**
@@ -43,11 +50,41 @@ function detectValueType(val) {
  * - All null -> returns 'Null'.
  */
 function detectColumnType(values) {
-  const nonNullValues = values.filter(v => v !== null && v !== undefined);
+  const nonNullValues = values.filter(v => v !== null && v !== undefined && !(typeof v === 'string' && v.trim() === ''));
   if (nonNullValues.length === 0) return 'Null';
 
   const types = new Set(nonNullValues.map(v => detectValueType(v)));
   return types.size === 1 ? Array.from(types)[0] : 'Mixed';
+}
+
+/**
+ * Detects missing values in the dataset (null, undefined, empty/whitespace strings).
+ * Returns count and percentage.
+ * 
+ * @param {Array<Object>} parsedData - The dataset.
+ * @param {Array<string>} columns - List of columns.
+ * @returns {Object} - Missing value statistics per column.
+ */
+function detectMissingValues(parsedData, columns) {
+  const totalRows = parsedData.length;
+  const missingStats = {};
+
+  columns.forEach(col => {
+    let count = 0;
+    parsedData.forEach(row => {
+      const val = row[col];
+      if (val === null || val === undefined || (typeof val === 'string' && val.trim() === '')) {
+        count++;
+      }
+    });
+
+    const percentage = totalRows > 0 ? (count / totalRows) * 100 : 0;
+    missingStats[col] = {
+      count,
+      percentage: parseFloat(percentage.toFixed(2))
+    };
+  });
+  return missingStats;
 }
 
 /**
@@ -56,14 +93,9 @@ function detectColumnType(values) {
 function generateSummary(parsedData, fileSize) {
   const isEmpty = parsedData.length === 0;
   const hasHeaders = !isEmpty && Object.keys(parsedData[0]).length > 0;
-  const isValid = !isEmpty; // Example rule: dataset is valid if not empty
+  const isValid = !isEmpty; 
   
-  const columnSet = new Set();
-  parsedData.forEach(row => {
-    Object.keys(row).forEach(key => columnSet.add(key));
-  });
-  
-  const columns = Array.from(columnSet);
+  const columns = collectColumns(parsedData);
   const columnTypes = {};
   
   columns.forEach(col => {
@@ -78,6 +110,7 @@ function generateSummary(parsedData, fileSize) {
     columnCount: columns.length,
     columns,
     columnTypes,
+    missingValues: detectMissingValues(parsedData, columns),
     fileSizeFormatted: formatFileSize(fileSize)
   };
 }

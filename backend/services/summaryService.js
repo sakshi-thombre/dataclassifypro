@@ -22,6 +22,7 @@ function collectColumns(parsedData) {
 
 const { detectDuplicates } = require('./duplicateService');
 const { analyzeColumn } = require('./typeDetectionService');
+const { generateStatistics } = require('./statisticsService');
 
 /**
  * Detects missing values in the dataset (null, undefined, empty/whitespace strings).
@@ -78,6 +79,7 @@ function generateSummary(parsedData, fileSize) {
     columnMetadata,
     missingValues: detectMissingValues(parsedData, columns),
     duplicateInfo: detectDuplicates(parsedData, columns),
+    statistics: generateStatistics(parsedData, columnMetadata),
     fileSizeFormatted: formatFileSize(fileSize)
   };
 }

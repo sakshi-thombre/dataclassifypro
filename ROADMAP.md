@@ -1,36 +1,79 @@
-# DataClassifyPro Roadmap
+# Backend Roadmap
 
-## Completed
+## Phase 1
 
-✅ MongoDB Setup
+✅ Express Setup
 
-✅ User Model
+✅ MongoDB
 
-✅ Registration API
+✅ JWT
 
-✅ Login API
-
-✅ JWT Authentication
+✅ Authentication
 
 ✅ Protected Routes
 
-✅ File Upload API
+---
 
-## Current
+## Phase 2
 
-🔄 Step 8.1
+✅ File Upload
 
-Dataset Parsing
+✅ CSV Support
 
-## Remaining
+✅ XLSX Support
 
-- Dataset Summary
-- Missing Values Detection
-- Duplicate Detection
-- Data Type Detection
-- Statistics
-- Outlier Detection
-- Cleaning Engine
-- AI Recommendation Engine
-- Frontend
-- Deployment
+✅ JSON Support
+
+---
+
+## Phase 3
+
+Dataset Processing Engine
+
+✅ Parser
+
+✅ Dataset Summary
+
+✅ Missing Values
+
+✅ Duplicate Detection
+
+✅ Data Type Detection
+
+✅ Statistics
+
+⬜ Outlier Detection
+
+⬜ Cleaning Suggestions
+
+⬜ Dataset Cleaning
+
+---
+
+## Phase 4
+
+⬜ File Model
+
+⬜ Report Model
+
+⬜ Save Reports
+
+⬜ History API
+
+⬜ Report API
+
+⬜ Delete Report API
+
+---
+
+## Phase 5
+
+⬜ AI Integration
+
+⬜ AskAI API
+
+⬜ Connect Frontend
+
+⬜ Testing
+
+⬜ Deployment

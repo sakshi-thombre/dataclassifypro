@@ -1,66 +1,120 @@
-# DataClassifyPro
+# Project Context
 
-## Project Goal
+## Project
+DataClassifyPro
 
-DataClassifyPro is an AI-powered web application that helps users upload datasets, analyze them, clean them, detect missing values, duplicates, outliers, and later classify sensitive data using AI.
+AI-powered platform for uploading datasets/documents, analyzing them, detecting sensitive information, generating reports, and providing AI recommendations.
 
-## Tech Stack
+---
 
-Backend
-- Node.js
-- Express.js
-- MongoDB
-- Mongoose
-- JWT Authentication
-- Multer
+# Current Backend Progress
 
-## Current Features
+## ✅ Completed
 
 ### Authentication
-- User Registration
-- User Login
+- MongoDB Connection
+- User Model
+- Register API
+- Login API
 - JWT Authentication
 - Protected Routes
 
 ### File Upload
-- Upload CSV
-- Upload XLSX
-- Upload JSON
-- 10MB upload limit
-- Stores uploaded files in uploads/
-- Returns upload metadata
+- Multer Integration
+- CSV Upload
+- XLSX Upload
+- JSON Upload
+- File Validation
+- File Size Validation
 
-## Folder Structure
+### Dataset Processing Engine
+
+Implemented and production-tested:
+
+- Dataset Parser
+- Dataset Summary
+- Missing Value Detection
+- Duplicate Detection
+- Data Type Detection
+- Statistics Engine
+
+All modules are implemented as reusable services.
+
+---
+
+# Backend Architecture
 
 backend/
-├── config/
-├── controllers/
-├── middleware/
-├── models/
-├── routes/
-├── uploads/
-├── app.js
-└── server.js
 
-## Coding Rules
+config/
 
-- Keep controllers thin.
-- Put business logic inside services.
-- Use async/await.
-- Add comments where useful.
-- Never break existing APIs.
-- Explain every new file.
-- Stop after completing the requested step.
+controllers/
 
-## Next Task
+middleware/
 
-Implement Step 8.1:
-Dataset Parser.
+models/
 
-Requirements:
+routes/
 
-- Parse CSV
-- Parse XLSX
-- Parse JSON
-- Convert every format into one JavaScript array of objects
-- Keep implementation modular
+services/
+
+uploads/
+
+---
+
+# Existing Services
+
+parserService.js
+
+summaryService.js
+
+typeDetectionService.js
+
+duplicateService.js
+
+statisticsService.js
+
+---
+
+# Completed API Endpoints
+
+POST /register
+
+POST /login
+
+POST /upload/file
+
+---
+
+# Pending Backend Work
+
+- Save uploaded file metadata
+- File Model
+- Report Model
+- Save reports to MongoDB
+- GET /history
+- GET /report/:id
+- DELETE /report/:id
+- POST /askAI
+- Backend ↔ Frontend integration
+
+---
+
+# Pending AI Module
+
+(To be completed by AI team)
+
+- OCR
+- Regex Scanner
+- Gemini Integration
+- Outlier Detection
+- Cleaning Engine
+- Risk Classification
+
+---
+
+# Notes
+
+Dataset parsing and analysis services already exist.
+
+Before implementing similar functionality, reuse these services instead of creating duplicate implementations.

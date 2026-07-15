@@ -64,8 +64,9 @@ const uploadFile = async (req, res) => {
         rowCount: summary.rowCount,
         columnCount: summary.columnCount,
         columns: summary.columns,
-        columnTypes: summary.columnTypes,
-        missingValues: summary.missingValues
+        columnMetadata: summary.columnMetadata,
+        missingValues: summary.missingValues,
+        duplicateInfo: summary.duplicateInfo
       }
     });
 

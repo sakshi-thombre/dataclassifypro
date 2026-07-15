@@ -21,44 +21,7 @@ function collectColumns(parsedData) {
 }
 
 const { detectDuplicates } = require('./duplicateService');
-// ... (isDateString, detectValueType, detectColumnType, detectMissingValues remain unchanged)
-
-/**
- * Checks if a string represents a valid date format.
- */
-function isDateString(val) {
-  if (typeof val !== 'string') return false;
-  if (/^\s*\d+\s*$/.test(val)) return false;
-  const parsedTimestamp = Date.parse(val);
-  return !isNaN(parsedTimestamp) && /[-/:\.]|T/.test(val);
-}
-
-/**
- * Detects the type of a single value.
- */
-function detectValueType(val) {
-  if (val === null || val === undefined) return 'Null';
-  if (val instanceof Date) return 'Date';
-  if (typeof val === 'number') return 'Number';
-  if (typeof val === 'boolean') return 'Boolean';
-  if (isDateString(val)) return 'Date';
-  return 'String';
-}
-
-/**
- * Detects column type based on improved rules:
- * - Ignores null/undefined.
- * - Single type -> returns type name.
- * - Multiple types -> returns 'Mixed'.
- * - All null -> returns 'Null'.
- */
-function detectColumnType(values) {
-  const nonNullValues = values.filter(v => v !== null && v !== undefined && !(typeof v === 'string' && v.trim() === ''));
-  if (nonNullValues.length === 0) return 'Null';
-
-  const types = new Set(nonNullValues.map(v => detectValueType(v)));
-  return types.size === 1 ? Array.from(types)[0] : 'Mixed';
-}
+const { analyzeColumn } = require('./typeDetectionService');
 
 /**
  * Detects missing values in the dataset (null, undefined, empty/whitespace strings).
@@ -99,10 +62,10 @@ function generateSummary(parsedData, fileSize) {
   const isValid = !isEmpty; 
   
   const columns = collectColumns(parsedData);
-  const columnTypes = {};
+  const columnMetadata = {};
   
   columns.forEach(col => {
-    columnTypes[col] = detectColumnType(parsedData.map(row => row[col]));
+    columnMetadata[col] = analyzeColumn(parsedData.map(row => row[col]));
   });
 
   return {
@@ -112,7 +75,7 @@ function generateSummary(parsedData, fileSize) {
     rowCount: parsedData.length,
     columnCount: columns.length,
     columns,
-    columnTypes,
+    columnMetadata,
     missingValues: detectMissingValues(parsedData, columns),
     duplicateInfo: detectDuplicates(parsedData, columns),
     fileSizeFormatted: formatFileSize(fileSize)

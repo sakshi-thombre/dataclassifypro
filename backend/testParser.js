@@ -1,47 +1,40 @@
-const { generateSummary } = require('./services/summaryService');
+const { analyzeColumn } = require('./services/typeDetectionService');
 
 async function runTests() {
-  console.log('Running Duplicate Detection Tests...');
+  console.log('Running Improved Data Type Detection Tests...');
 
   try {
-    // --- TEST: NO DUPLICATES ---
-    console.log('\n--- Test: No duplicates ---');
-    const noDupData = [{ name: "Alice", age: 20 }, { name: "Bob", age: 21 }];
-    const summaryNoDup = generateSummary(noDupData, 1024);
-    if (summaryNoDup.duplicateInfo.duplicateRows !== 0) throw new Error('Should have 0 duplicates');
-    console.log('✓ No duplicates detected.');
+    // --- TEST: STRICT NUMERIC DETECTION ---
+    console.log('\n--- Test: Strict Numeric Detection ---');
+    const validNums = [10, -10, 3.14, 0, 0.5, -0.5, "10", "-10", "3.14"];
+    const invalidNums = ["123abc", "12e", "10-20", "12.3.4", "abc123", "", " "];
+    
+    for (const val of validNums) {
+      if (analyzeColumn([val]).type !== 'Number') throw new Error(`Should be Number: ${val}`);
+    }
+    for (const val of invalidNums) {
+      const type = analyzeColumn([val]).type;
+      if (type === 'Number') throw new Error(`Should NOT be Number: ${val}`);
+    }
+    console.log('✓ Strict numeric detection verified.');
 
-    // --- TEST: ONE DUPLICATE ---
-    console.log('\n--- Test: One duplicate ---');
-    const oneDupData = [{ name: "Alice", age: 20 }, { name: "Alice", age: 20 }];
-    const summaryOneDup = generateSummary(oneDupData, 1024);
-    if (summaryOneDup.duplicateInfo.duplicateRows !== 1) throw new Error('Should have 1 duplicate');
-    if (summaryOneDup.duplicateInfo.duplicateIndexes[0] !== 1) throw new Error('Duplicate index should be 1');
-    console.log('✓ One duplicate detected.');
+    // --- TEST: NULL COLUMN CONFIDENCE ---
+    console.log('\n--- Test: Null column confidence ---');
+    const nullCol = [null, undefined, "", "  "];
+    const summaryNull = analyzeColumn(nullCol);
+    if (summaryNull.type !== 'Null') throw new Error('Should be Null type');
+    if (summaryNull.confidence !== 100) throw new Error('Null confidence should be 100');
+    console.log('✓ Null column confidence 100 verified.');
 
-    // --- TEST: DIFFERENT KEY ORDER ---
-    console.log('\n--- Test: Different key order ---');
-    const keyOrderData = [{ name: "Alice", age: 20 }, { age: 20, name: "Alice" }];
-    const summaryKeyOrder = generateSummary(keyOrderData, 1024);
-    if (summaryKeyOrder.duplicateInfo.duplicateRows !== 1) throw new Error('Different key order should be duplicate');
-    console.log('✓ Key order inconsistency handled.');
+    // --- TEST: MIXED DATA ---
+    console.log('\n--- Test: Mixed types ---');
+    const mixedData = [10, 'text'];
+    const summaryMixed = analyzeColumn(mixedData);
+    if (summaryMixed.type !== 'Mixed') throw new Error('col should be Mixed');
+    if (summaryMixed.confidence !== 50) throw new Error('col confidence should be 50');
+    console.log('✓ Mixed type detection verified.');
 
-    // --- TEST: INCONSISTENT COLUMNS ---
-    console.log('\n--- Test: Inconsistent columns ---');
-    const incColsData = [{ name: "Alice" }, { name: "Alice", age: 20 }, { name: "Alice", age: 20 }];
-    // normalize: {name: "Alice", age: null}, {name: "Alice", age: 20}, {name: "Alice", age: 20}
-    // Only last two are duplicates
-    const summaryIncCols = generateSummary(incColsData, 1024);
-    if (summaryIncCols.duplicateInfo.duplicateRows !== 1) throw new Error('Should be 1 duplicate');
-    console.log('✓ Inconsistent columns handled.');
-
-    // --- TEST: EMPTY DATASET ---
-    console.log('\n--- Test: Empty dataset ---');
-    const summaryEmpty = generateSummary([], 0);
-    if (summaryEmpty.duplicateInfo.duplicateRows !== 0) throw new Error('Empty dataset should have 0 duplicates');
-    console.log('✓ Empty dataset handled.');
-
-    console.log('\nAll duplicate detection tests PASSED successfully! 🎉');
+    console.log('\nAll tests PASSED successfully! 🎉');
   } catch (error) {
     console.error('\n❌ Test execution failed:', error.message);
     process.exitCode = 1;

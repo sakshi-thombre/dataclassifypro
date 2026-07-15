@@ -20,6 +20,9 @@ function collectColumns(parsedData) {
   return Array.from(columnSet);
 }
 
+const { detectDuplicates } = require('./duplicateService');
+// ... (isDateString, detectValueType, detectColumnType, detectMissingValues remain unchanged)
+
 /**
  * Checks if a string represents a valid date format.
  */
@@ -111,6 +114,7 @@ function generateSummary(parsedData, fileSize) {
     columns,
     columnTypes,
     missingValues: detectMissingValues(parsedData, columns),
+    duplicateInfo: detectDuplicates(parsedData, columns),
     fileSizeFormatted: formatFileSize(fileSize)
   };
 }

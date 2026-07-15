@@ -6,6 +6,7 @@ const path = require('path');
 // Import routes
 const authRoutes = require('./routes/authRoutes');
 const uploadRoutes = require('./routes/uploadRoutes'); // Import file upload routes
+const reportRoutes = require('./routes/reportRoutes'); // Import report routes
 
 // Initialize the Express application
 const app = express();
@@ -33,6 +34,9 @@ app.use('/api/auth', authRoutes);
 // Prefixes upload routes with '/api/upload'
 // This maps POST /file inside uploadRoutes to POST /api/upload/file
 app.use('/api/upload', uploadRoutes);
+
+// Prefixes report routes with '/api'
+app.use('/api', reportRoutes);
 
 // Base route for sanity check
 app.get('/', (req, res) => {

@@ -1,6 +1,7 @@
 // Controller for handling file uploads
 const { parseFile } = require('../services/parserService');
 const { generateSummary } = require('../services/summaryService');
+const { createFile } = require('../services/fileService');
 
 const uploadFile = async (req, res) => {
   try {
@@ -43,11 +44,21 @@ const uploadFile = async (req, res) => {
       });
     }
 
-    // 4. Send a successful response containing metadata and the summary.
-    // Note: parsedData is stored internally for future processing, not returned to client.
+    // 4. Save file metadata to MongoDB
+    const fileDoc = await createFile({
+      userId: req.user.id,
+      originalName: req.file.originalname,
+      storedName: req.file.filename,
+      filePath: req.file.path.replace(/\\/g, '/'),
+      fileType: req.file.mimetype,
+      fileSize: req.file.size
+    });
+
+    // 5. Send a successful response containing metadata, the summary, and the new file ID
     return res.status(200).json({
       success: true,
       message: 'File uploaded, parsed, and summarized successfully!',
+      fileId: fileDoc._id,
       fileDetails: {
         originalName: req.file.originalname,
         storedName: req.file.filename,

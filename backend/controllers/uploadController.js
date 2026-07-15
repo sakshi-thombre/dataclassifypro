@@ -1,5 +1,6 @@
 // Controller for handling file uploads
 const { parseFile } = require('../services/parserService');
+const { generateSummary } = require('../services/summaryService');
 
 const uploadFile = async (req, res) => {
   try {
@@ -14,10 +15,7 @@ const uploadFile = async (req, res) => {
 
     console.log('File metadata received in controller:', req.file.originalname);
     
-    // 2. Format a user-friendly size display (e.g., "24.50 KB" or "1.20 MB")
-    const sizeInKB = (req.file.size / 1024).toFixed(2) + ' KB';
-
-    // 3. Parse the uploaded file using the modular parsing service
+    // 2. Parse the uploaded file using the modular parsing service
     console.log('Parsing file:', req.file.filename);
     let parsedData;
     try {
@@ -32,23 +30,41 @@ const uploadFile = async (req, res) => {
 
     console.log(`Successfully parsed ${parsedData.length} records from ${req.file.originalname}`);
 
-    // 4. Send a successful response containing all the metadata and the parsed dataset
+    // 3. Generate the dataset summary using the summary service
+    console.log('Generating dataset summary...');
+    let summary;
+    try {
+      summary = generateSummary(parsedData, req.file.size);
+    } catch (summaryError) {
+      console.error(`Summary generation error for file ${req.file.originalname}: ${summaryError.message}`);
+      return res.status(500).json({
+        success: false,
+        message: `Failed to generate dataset summary: ${summaryError.message}`
+      });
+    }
+
+    // 4. Send a successful response containing metadata and the summary.
+    // Note: parsedData is stored internally for future processing, not returned to client.
     return res.status(200).json({
       success: true,
-      message: 'File uploaded and parsed successfully!',
+      message: 'File uploaded, parsed, and summarized successfully!',
       fileDetails: {
-        originalName: req.file.originalname,     // Original name (e.g., "students.csv")
-        storedName: req.file.filename,           // Unique timestamped name inside "uploads/" folder
-        filePath: req.file.path.replace(/\\/g, '/'), // Replace backslashes with forward slashes for URLs
-        fileSize: req.file.size,                  // Exact file size in bytes
-        fileSizeFormatted: sizeInKB,             // Readable size format
-        mimeType: req.file.mimetype,              // Document type identifier
-        uploadedAt: new Date()                    // Current timestamp
+        originalName: req.file.originalname,
+        storedName: req.file.filename,
+        filePath: req.file.path.replace(/\\/g, '/'),
+        fileSize: req.file.size,
+        fileSizeFormatted: summary.fileSizeFormatted,
+        mimeType: req.file.mimetype,
+        uploadedAt: new Date()
       },
-      parsedData: {
-        rowCount: parsedData.length,
-        columns: parsedData.length > 0 ? Object.keys(parsedData[0]) : [],
-        data: parsedData                           // Array of objects representing the dataset
+      datasetSummary: {
+        isValid: summary.isValid,
+        hasHeaders: summary.hasHeaders,
+        isEmpty: summary.isEmpty,
+        rowCount: summary.rowCount,
+        columnCount: summary.columnCount,
+        columns: summary.columns,
+        columnTypes: summary.columnTypes
       }
     });
 
@@ -57,7 +73,7 @@ const uploadFile = async (req, res) => {
     console.error(`Error in uploadFile controller: ${error.message}`);
     return res.status(500).json({
       success: false,
-      message: 'An unexpected server error occurred during file upload and parsing.'
+      message: 'An unexpected server error occurred during file upload and processing.'
     });
   }
 };

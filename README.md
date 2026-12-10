@@ -24,7 +24,7 @@ The frontend keeps the login token in memory; signing out or refreshing clears t
 
 ## Checks
 
-Run `node --test tests/*.test.js` and `node testParser.js` in `backend`; run `npm run build` and `npm run lint` in `frontend`. The upload integration test uses mocked database models, not a live MongoDB server.
+Run `node --test tests/*.test.js` and `node testParser.js` in `backend`; run `npm run build` and `npm run lint` in `frontend`. The default upload tests use mocked database models. To run the separate real-database workflow test, start a local MongoDB server, then from `backend` run `DCP_TEST_MONGO=mongodb://127.0.0.1:27017 node --test tests/integration/*.test.js`. It creates and deletes a randomly named test database; use a disposable local instance, not production.
 
 ## Optional local folder monitoring
 

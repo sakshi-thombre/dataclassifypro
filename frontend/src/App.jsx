@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ShieldCheck, Upload, FileText, LogOut, AlertTriangle } from 'lucide-react'
+import Monitoring from './components/Monitoring'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
@@ -17,6 +18,7 @@ export default function App() {
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [file, setFile] = useState(null)
   const [reports, setReports] = useState([])
+  const [events, setEvents] = useState([])
   const [selected, setSelected] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -24,6 +26,8 @@ export default function App() {
   async function loadReports(t = token) {
     const data = await request('/api/reports', {}, t)
     setReports(data.data)
+    const observations = await request('/api/monitor/events', {}, t)
+    setEvents(observations.data)
   }
   async function authenticate(event) {
     event.preventDefault(); setBusy(true); setMessage('')
@@ -43,16 +47,22 @@ export default function App() {
       setFile(null); event.target.reset(); await loadReports()
     } catch (e) { setMessage(e.message) } finally { setBusy(false) }
   }
-  function signOut() { setToken(''); setReports([]); setSelected(null); setMessage('') }
+  async function updateStatus(id, status) {
+    setMessage('')
+    try { await request(`/api/monitor/events/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }, token); await loadReports() }
+    catch (e) { setMessage(e.message) }
+  }
+  function signOut() { setToken(''); setReports([]); setEvents([]); setSelected(null); setMessage('') }
   return <div className="min-h-screen bg-slate-50 text-slate-900">
     <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5"><div className="flex items-center gap-3"><div className="rounded-xl bg-blue-600 p-2 text-white"><ShieldCheck size={23}/></div><div><h1 className="text-lg font-bold">DataClassifyPro</h1><p className="text-xs text-slate-500">Sensitive data review prototype</p></div></div>{token && <button onClick={signOut} className="flex items-center gap-2 text-sm text-slate-600 hover:text-blue-700"><LogOut size={16}/> Sign out</button>}</div></header>
     <main className="mx-auto max-w-6xl px-6 py-10">
       {!token ? <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"><h2 className="text-2xl font-bold">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2><p className="mt-2 text-sm text-slate-500">Sign in to review your dataset scans.</p><form onSubmit={authenticate} className="mt-6 space-y-4">{mode === 'register' && <label className="block text-sm font-medium">Name<input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>}<label className="block text-sm font-medium">Email<input type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label><label className="block text-sm font-medium">Password<input type="password" required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label><button disabled={busy} className="w-full rounded-lg bg-blue-600 px-4 py-3 font-medium text-white disabled:opacity-50">{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button></form><button onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setMessage('') }} className="mt-5 text-sm text-blue-700">{mode === 'login' ? 'Need an account? Register' : 'Already have an account? Sign in'}</button></div> : <>
         <div className="mb-8"><p className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-700">Your workspace</p><h2 className="text-3xl font-bold">Scan and review</h2><p className="mt-2 text-slate-500">Identify possible sensitive information in a dataset and review the suggested classification.</p></div>
-        <div className="mb-6 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><AlertTriangle className="shrink-0" size={19}/><p>Prototype: use synthetic data only. Pattern matches are suggestions and do not establish that a leak has occurred. Background monitoring is not implemented.</p></div>
+        <div className="mb-6 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><AlertTriangle className="shrink-0" size={19}/><p>Prototype: use synthetic data only. Pattern matches are suggestions and do not establish that a leak has occurred. Optional folder monitoring is limited to files you explicitly choose to watch.</p></div>
         <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]"><div className="space-y-6"><section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h3 className="flex items-center gap-2 text-lg font-semibold"><Upload size={20}/> Scan a dataset</h3><p className="mt-2 text-sm text-slate-500">CSV, XLSX or JSON · up to 10 MB · first Excel sheet only</p><form onSubmit={scan} className="mt-5 space-y-4"><input required type="file" accept=".csv,.xlsx,.json" onChange={e => setFile(e.target.files[0])} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-medium file:text-blue-700"/><button disabled={busy || !file} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Scanning…' : 'Scan file'}</button></form><p className="mt-4 text-xs leading-5 text-slate-500">Files are temporarily stored on the server for processing and deleted after the request. Scan summaries and filenames are saved.</p></section>
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h3 className="flex items-center gap-2 text-lg font-semibold"><FileText size={20}/> Scan history</h3><div className="mt-4 space-y-2">{reports.length === 0 ? <p className="text-sm text-slate-500">No saved scans yet.</p> : reports.map(report => <button key={report._id} onClick={() => setSelected(report)} className="flex w-full items-center justify-between gap-4 rounded-lg border border-slate-100 p-3 text-left hover:bg-slate-50"><span className="min-w-0"><span className="block truncate text-sm font-medium">{report.fileId?.originalName || 'File unavailable'}</span><span className="text-xs text-slate-500">{new Date(report.createdAt).toLocaleString()}</span></span><span className="text-xs font-semibold text-blue-700">{report.classification}</span></button>)}</div></section></div>
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h3 className="text-lg font-semibold">Scan results</h3>{!selected ? <div className="py-20 text-center text-sm text-slate-500">Scan a file or select a previous result to see its findings.</div> : <div className="mt-5 space-y-6"><div><p className="text-sm text-slate-500">File</p><p className="break-all font-semibold">{selected.fileId?.originalName}</p></div><div><p className="text-sm text-slate-500">Suggested classification</p><span className="mt-1 inline-block rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-700">{selected.classification}</span></div><p className="text-sm leading-6 text-slate-700">{selected.summary}</p><div><h4 className="font-semibold">Pattern matches</h4>{selected.analysisResults?.findings?.length ? <ul className="mt-3 space-y-2">{selected.analysisResults.findings.map(item => <li key={item.type} className="flex justify-between rounded-lg bg-slate-50 px-4 py-3 text-sm"><span>{item.label}</span><strong>{item.count}</strong></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No configured patterns matched.</p>}</div><p className="text-xs leading-5 text-slate-500">{selected.analysisResults?.limitations}</p></div>}</section></div>
+        <Monitoring events={events} loading={busy} onRefresh={() => loadReports().catch(e => setMessage(e.message))} onStatus={updateStatus} />
       </>}{message && <p role="alert" className="mt-6 rounded-lg bg-blue-50 p-4 text-sm text-blue-900">{message}</p>}
     </main>
   </div>

@@ -34,6 +34,7 @@ app.use('/api/upload', uploadRoutes);
 
 // Prefixes report routes with '/api'
 app.use('/api', reportRoutes);
+app.use('/api/monitor', require('./routes/monitorRoutes')); 
 
 // Base route for sanity check
 app.get('/', (req, res) => {

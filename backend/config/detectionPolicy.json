@@ -1,5 +1,6 @@
 {
   "levels": {
+    "aws_key": "Highly Confidential",
     "email": "Internal",
     "phone": "Internal",
     "pan": "Confidential",

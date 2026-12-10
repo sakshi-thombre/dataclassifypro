@@ -10,15 +10,23 @@
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
+    "csv-parse": "^7.0.3",
     "dotenv": "^16.4.5",
-    "express": "^4.19.2",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.4.1",
+    "mammoth": "^1.13.1",
+    "mongoose": "^9.13.4",
     "morgan": "^1.10.0",
     "multer": "^2.5.0",
-    "xlsx": "^0.18.5"
+    "pdf-parse": "^2.4.5"
   },
   "devDependencies": {
+    "jszip": "^3.10.2",
     "nodemon": "^3.1.2"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5"
   }
 }

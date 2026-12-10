@@ -7,7 +7,7 @@ const jwt = require('jsonwebtoken');
 const registerUser = async (req, res) => {
   try {
     // 1. Destructure name, email, and password from the request body (req.body)
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body || {};
 
     // 2. Validation: Ensure that all required fields are filled out
     if (!name || !email || !password) {
@@ -15,6 +15,10 @@ const registerUser = async (req, res) => {
         success: false,
         message: 'Please provide all required fields: name, email, and password.' 
       });
+    }
+
+    if (typeof name !== 'string' || name.trim().length < 1 || name.length > 120 || typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof password !== 'string' || password.length < 10 || Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(400).json({ success: false, message: 'Enter a valid name and email and a password of at least 10 characters (maximum 72 UTF-8 bytes).' });
     }
 
     // 3. Duplicate Check: Check if a user with this email already exists in our database
@@ -64,7 +68,7 @@ const registerUser = async (req, res) => {
 const loginUser = async (req, res) => {
   try {
     // 1. Get email and password from the request body
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
     // 2. Validation: Ensure both fields are filled out
     if (!email || !password) {
@@ -72,6 +76,10 @@ const loginUser = async (req, res) => {
         success: false,
         message: 'Please provide both email and password.'
       });
+    }
+
+    if (typeof email !== 'string' || email.length > 254 || typeof password !== 'string' || Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(400).json({ success: false, message: 'Invalid email or password format.' });
     }
 
     // 3. Find user: Look up the user in MongoDB by their email address

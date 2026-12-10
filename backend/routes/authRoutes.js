@@ -1,5 +1,8 @@
 const express = require('express');
 const router = express.Router();
+const { rateLimit } = require('express-rate-limit');
+// Development-scale protection; production requires a shared rate-limit store.
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 25, standardHeaders: 'draft-8', legacyHeaders: false, message: { success: false, message: 'Too many attempts. Try again later.' } });
 
 // Import the controller functions
 const { registerUser, loginUser, getUserProfile } = require('../controllers/authController');
@@ -9,11 +12,11 @@ const { protect } = require('../middleware/authMiddleware');
 
 // Route for registration
 // POST /api/auth/register
-router.post('/register', registerUser);
+router.post('/register', authLimiter, registerUser);
 
 // Route for login
 // POST /api/auth/login
-router.post('/login', loginUser);
+router.post('/login', authLimiter, loginUser);
 
 // Protected route for getting user profile
 // GET /api/auth/profile

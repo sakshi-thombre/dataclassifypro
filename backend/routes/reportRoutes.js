@@ -48,6 +48,10 @@ router.delete('/report/:id', protect, async (req, res) => {
     const report = await reportService.getReportById(req.params.id);
     validateOwnership(report, req.user.id);
     await reportService.deleteReport(req.params.id);
+    const fileId = report.fileId?._id;
+    if (fileId && !(await require('../models/Report').exists({ fileId }))) {
+      await require('../models/File').deleteOne({ _id: fileId, userId: req.user.id });
+    }
     res.status(200).json({ success: true, message: 'Report deleted successfully' });
   } catch (error) {
     const status = error.status || 500;

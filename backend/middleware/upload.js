@@ -26,7 +26,7 @@ const fileFilter = (req, file, cb) => {
   const ext = path.extname(file.originalname).toLowerCase();
   
   // Define an array of allowed extensions
-  const allowedExtensions = ['.csv', '.xlsx', '.json'];
+  const allowedExtensions = ['.csv', '.xlsx', '.json', '.txt', '.pdf', '.docx'];
   
   // Check if the uploaded file's extension is included in our allowed list
   if (allowedExtensions.includes(ext)) {
@@ -34,7 +34,7 @@ const fileFilter = (req, file, cb) => {
     cb(null, true);
   } else {
     // Reject the file by passing a custom error object and 'false' as the status
-    cb(new Error('Invalid file format. Only .csv, .xlsx, and .json files are allowed!'), false);
+    cb(new Error('Invalid file format. Only CSV, XLSX, JSON, TXT, PDF, and DOCX files are allowed!'), false);
   }
 };
 

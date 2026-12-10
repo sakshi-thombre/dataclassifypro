@@ -5,7 +5,7 @@ const readline = require('node:readline');
 const { parseFile } = require('../services/parserService');
 const { scanDataset } = require('../services/detectionService');
 const MAX_SIZE = 10 * 1024 * 1024;
-const supported = new Set(['.csv', '.xlsx', '.json']);
+const supported = new Set(['.csv', '.xlsx', '.json', '.txt', '.pdf', '.docx']);
 
 async function ask(question, secret = false) {
   if (!secret) {
@@ -39,7 +39,7 @@ async function start() {
   const base = process.env.DCP_API_URL || 'http://localhost:5000';
   const url = new URL(base);
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) throw new Error('Use HTTPS for non-local servers.');
-  console.log(`Watching only new CSV, XLSX, JSON files directly in: ${root}`);
+  console.log(`Watching only new CSV, XLSX, JSON, TXT, PDF, DOCX files directly in: ${root}`);
   console.log('Existing files are ignored. Contents are scanned locally; only filenames, counts and event times are sent. Press Ctrl+C to stop.');
   const email = await ask('Account email: ');
   const password = await ask('Password: ', true);
@@ -64,7 +64,7 @@ async function start() {
         const fingerprint = `${stat.size}:${stat.mtimeMs}`;
         if (!previous || previous !== fingerprint) { pending.set(name, fingerprint); continue; }
         const data = await parseFile(full, name);
-        if (!data.every(row => row && typeof row === 'object' && !Array.isArray(row))) throw new Error('Unsupported dataset shape');
+        if (!data.length || !data.every(row => row && typeof row === 'object' && !Array.isArray(row))) throw new Error('Unsupported dataset shape');
         const result = scanDataset(data);
         if (result.findings.length) {
           const response = await fetch(new URL('/api/monitor/events', url), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ filename: name, observedAt: new Date().toISOString(), findings: result.findings.map(({ type, count }) => ({ type, count })) }) });

@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
-const XLSX = require('xlsx');
+const ExcelJS = require('exceljs');
 const crypto = require('node:crypto');
 
 const mongo = process.env.DCP_TEST_MONGO;
@@ -25,6 +25,7 @@ test('accounts, scans, stored results, and monitoring reviews work against Mongo
     return (await login.json()).token;
   }
   try {
+    assert.equal((await fetch(`${base}/api/auth/register`, json('POST', { name: 'Test', email: 'test@example.test', password: 'short' }))).status, 400);
     const a = await account('first@example.test');
     const b = await account('second@example.test');
     assert.equal((await fetch(`${base}/api/reports`)).status, 401);
@@ -38,13 +39,15 @@ test('accounts, scans, stored results, and monitoring reviews work against Mongo
     const csv = await scan('sample.csv', 'email\nsynthetic@example.com\n', 'text/csv');
     assert.equal(csv.classification, 'Internal');
     assert.equal(JSON.stringify(csv).includes('synthetic@example.com'), false);
-    const book = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet([{ card: '4111 1111 1111 1111' }]), 'Sheet1');
-    const excel = await scan('sample.xlsx', XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const book = new ExcelJS.Workbook(); const sheet = book.addWorksheet('Sheet1'); sheet.addRow(['card']); sheet.addRow(['4111 1111 1111 1111']);
+    const excel = await scan('sample.xlsx', await book.xlsx.writeBuffer(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     assert.equal(excel.classification, 'Highly Confidential');
+    const txt = await scan('sample.txt', 'Contact: synthetic@example.com', 'text/plain');
+    assert.equal(txt.classification, 'Internal');
     const clean = await scan('sample.json', JSON.stringify([{ comment: 'hello' }]), 'application/json');
     assert.equal(clean.classification, 'Needs review');
     const reports = await (await fetch(`${base}/api/reports`, { headers: { Authorization: `Bearer ${a}` } })).json();
-    assert.equal(reports.data.length, 3);
+    assert.equal(reports.data.length, 4);
     assert.equal(JSON.stringify(reports).includes('synthetic@example.com'), false);
     assert.equal((await fetch(`${base}/api/report/${csv.reportId}`, { headers: { Authorization: `Bearer ${b}` } })).status, 403);
     const event = await fetch(`${base}/api/monitor/events`, json('POST', { filename: 'watched.csv', observedAt: new Date().toISOString(), findings: [{ type: 'email', count: 1 }] }, a));
@@ -56,6 +59,11 @@ test('accounts, scans, stored results, and monitoring reviews work against Mongo
     assert.equal(events.data.length, 1); assert.equal(events.data[0].status, 'Under Review');
     const other = await (await fetch(`${base}/api/monitor/events`, { headers: { Authorization: `Bearer ${b}` } })).json();
     assert.equal(other.data.length, 0);
+    assert.equal((await fetch(`${base}/api/monitor/events/${eventId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${b}` } })).status, 404);
+    assert.equal((await fetch(`${base}/api/monitor/events/${eventId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${a}` } })).status, 200);
+    assert.equal((await fetch(`${base}/api/report/${csv.reportId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${b}` } })).status, 403);
+    assert.equal((await fetch(`${base}/api/report/${csv.reportId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${a}` } })).status, 200);
+    assert.equal((await fetch(`${base}/api/report/${csv.reportId}`, { headers: { Authorization: `Bearer ${a}` } })).status, 404);
     assert.equal((await fetch(`${base}/uploads/sample.csv`)).status, 404);
   } finally {
     await new Promise(resolve => server.close(resolve));

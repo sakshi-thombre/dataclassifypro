@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/authMiddleware');
 const Event = require('../models/MonitoringEvent');
-const allowed = new Set(['email', 'phone', 'pan', 'card']);
+const allowed = new Set(['email', 'phone', 'pan', 'card', 'aws_key']);
 const statuses = ['New', 'Under Review', 'Resolved', 'False Positive'];
 
 router.use(protect);
@@ -26,9 +26,16 @@ router.post('/events', async (req, res) => {
 router.patch('/events/:id', async (req, res) => {
   if (!statuses.includes(req.body?.status)) return res.status(400).json({ success: false, message: 'Invalid status.' });
   try {
-    const event = await Event.findOneAndUpdate({ _id: req.params.id, userId: req.user.id }, { status: req.body.status }, { new: true });
+    const event = await Event.findOneAndUpdate({ _id: req.params.id, userId: req.user.id }, { status: req.body.status }, { returnDocument: 'after' });
     if (!event) return res.status(404).json({ success: false, message: 'Event not found.' });
     res.json({ success: true, data: event });
   } catch (_) { res.status(400).json({ success: false, message: 'Could not update monitoring event.' }); }
+});
+router.delete('/events/:id', async (req, res) => {
+  try {
+    const event = await Event.findOneAndDelete({ _id: req.params.id, userId: req.user.id });
+    if (!event) return res.status(404).json({ success: false, message: 'Event not found.' });
+    res.json({ success: true });
+  } catch (_) { res.status(400).json({ success: false, message: 'Could not delete monitoring event.' }); }
 });
 module.exports = router;

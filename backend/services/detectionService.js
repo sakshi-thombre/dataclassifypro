@@ -14,6 +14,7 @@ function luhn(value) {
 }
 
 const rules = [
+  { key: 'aws_key', label: 'Possible AWS access key IDs', regex: /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g },
   { key: 'email', label: 'Email addresses', regex: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
   { key: 'pan', label: 'Possible Indian PAN identifiers', regex: /\b[A-Z]{5}\d{4}[A-Z]\b/g },
   { key: 'card', label: 'Possible payment card numbers', regex: /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/g, validate: luhn },
@@ -46,6 +47,7 @@ function scanDataset(rows) {
     rationale: findings.length
       ? `Suggested ${classification}: found ${findings.map(item => `${item.count} ${item.label.toLowerCase()}`).join(', ')}. Pattern matches require human review.`
       : 'No configured patterns matched. This does not mean the file is public or free of sensitive data; review is still needed.',
+    recommendations: findings.length ? ['Review the matched categories and confirm whether they are sensitive in context.', 'Check recipients and sharing permissions before transferring this file.'] : ['Review the file manually before sharing; an unmatched file may still contain sensitive information.'],
     limitations: 'Pattern matching can miss sensitive data or flag harmless data. No leak or unsafe handling has been assessed.'
   };
 }

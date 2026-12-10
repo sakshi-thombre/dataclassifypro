@@ -1,6 +1,5 @@
 const fs = require('fs').promises;
 const { parseFile } = require('../services/parserService');
-const { generateSummary } = require('../services/summaryService');
 const { scanDataset } = require('../services/detectionService');
 const { createFile } = require('../services/fileService');
 const { createReport } = require('../services/reportService');
@@ -13,16 +12,16 @@ const uploadFile = async (req, res) => {
     let rows;
     try {
       rows = await parseFile(req.file.path, req.file.originalname);
-      if (!rows.every(row => row && typeof row === 'object' && !Array.isArray(row))) throw new Error('Dataset must contain rows of objects.');
+      if (!rows.length || !rows.every(row => row && typeof row === 'object' && !Array.isArray(row))) throw new Error('Dataset must contain rows of objects.');
     } catch (_) {
-      return res.status(400).json({ success: false, message: 'This file could not be parsed as a supported dataset.' });
+      return res.status(400).json({ success: false, message: 'Could not read file contents. Check the format, ensure it is not empty, and note that scanned images require OCR.' });
     }
-    const summary = generateSummary(rows, req.file.size);
+    const summary = { rowCount: rows.length, columnCount: new Set(rows.flatMap(row => Object.keys(row))).size };
     const result = scanDataset(rows);
     fileDoc = await createFile({ userId: req.user.id, originalName: req.file.originalname, fileType: req.file.mimetype || 'application/octet-stream', fileSize: req.file.size });
     let report;
     try {
-      report = await createReport({ userId: req.user.id, fileId: fileDoc._id, classification: result.classification, summary: result.rationale, analysisResults: { findings: result.findings, limitations: result.limitations, rowCount: summary.rowCount, columnCount: summary.columnCount } });
+      report = await createReport({ userId: req.user.id, fileId: fileDoc._id, classification: result.classification, summary: result.rationale, recommendations: result.recommendations, analysisResults: { findings: result.findings, limitations: result.limitations, rowCount: summary.rowCount, columnCount: summary.columnCount } });
     } catch (error) {
       await File.findByIdAndDelete(fileDoc._id);
       throw error;

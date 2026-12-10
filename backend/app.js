@@ -1,7 +1,6 @@
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
-const path = require('path');
 
 // Import routes
 const authRoutes = require('./routes/authRoutes');
@@ -24,8 +23,6 @@ app.use(express.json());
 // express.urlencoded allows parsing of URL-encoded bodies (form submissions)
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static files from the 'uploads' directory
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Mount routes
 // Prefixes auth routes with '/api/auth'

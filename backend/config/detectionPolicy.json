@@ -1,0 +1,8 @@
+{
+  "levels": {
+    "email": "Internal",
+    "phone": "Internal",
+    "pan": "Confidential",
+    "card": "Highly Confidential"
+  }
+}

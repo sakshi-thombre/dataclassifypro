@@ -1,0 +1,1 @@
+@import "tailwindcss";button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed;transform:none!important}

@@ -6,7 +6,7 @@ const path = require('path');
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     // Specifies that files should be stored inside the 'uploads' directory
-    cb(null, 'uploads/');
+    cb(null, path.join(__dirname, '..', 'uploads'));
   },
   filename: (req, file, cb) => {
     // Generates a unique filename using a timestamp and a random number
@@ -15,15 +15,7 @@ const storage = multer.diskStorage({
     
     // Get the file extension (e.g., '.csv', '.json', '.xlsx')
     const ext = path.extname(file.originalname).toLowerCase();
-    
-    // Get the base filename without its extension and replace spaces with underscores
-    const baseName = path.basename(file.originalname, ext).replace(/\s+/g, '_');
-    
-    // Create a highly unique suffix using the current timestamp (Date.now()) and a random number
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    
-    // Call the callback function with the final unique filename
-    cb(null, `${baseName}-${uniqueSuffix}${ext}`);
+    cb(null, require('crypto').randomUUID() + ext);
   }
 });
 

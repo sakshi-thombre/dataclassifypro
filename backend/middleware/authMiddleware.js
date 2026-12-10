@@ -22,8 +22,8 @@ const protect = async (req, res, next) => {
       // We use .select('-password') to exclude the password field for security
       req.user = await User.findById(decoded.id).select('-password');
 
-      // 5. Continue to the next middleware or controller function
-      next();
+      if (!req.user) return res.status(401).json({ success: false, message: 'User no longer exists.' });
+      return next();
     } catch (error) {
       // This catch block executes if the token is expired, tampered with, or invalid
       console.error(`Authorization error: ${error.message}`);

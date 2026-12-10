@@ -11,6 +11,15 @@ const validateOwnership = (report, userId) => {
   return report;
 };
 
+router.get('/reports', protect, async (req, res) => {
+  try {
+    const reports = await require('../models/Report').find({ userId: req.user.id }).populate('fileId', 'originalName').sort({ createdAt: -1 }).lean();
+    return res.json({ success: true, data: reports });
+  } catch (_) {
+    return res.status(500).json({ success: false, message: 'Could not retrieve reports.' });
+  }
+});
+
 // GET /api/history - Get all user files
 router.get('/history', protect, async (req, res) => {
   try {

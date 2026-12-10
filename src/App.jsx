@@ -30,7 +30,8 @@ import {
   historyData,
 } from "./data/mockData"
 
-import Badge, { riskLevelVariant } from "./components/ui/Badge"
+import Badge from "./components/ui/Badge"
+import { riskLevelVariant } from "./components/ui/badgeVariants"
 import Button from "./components/ui/Button"
 import DetectionTable from "./components/results/DetectionTable"
 
@@ -141,13 +142,14 @@ function App() {
         </nav>
 
         <div className="mt-auto pt-6 border-t border-slate-800 text-center">
-          <p className="text-xs font-medium text-slate-400">AI Powered</p>
+          <p className="text-xs font-medium text-slate-400">Interactive UI prototype</p>
           <p className="text-xs text-slate-600 mt-1">Version 1.0</p>
         </div>
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 p-10">
+        <div role="note" className="mb-8 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-950"><strong>Prototype with sample data.</strong> This interface is not connected to a scanner or backend. Do not upload real files; results, reports and history shown here are illustrative.</div>
 
         {activePage === "dashboard" && (
           <>
@@ -206,7 +208,7 @@ function App() {
             </h2>
 
             <p className="text-gray-500 mb-10">
-              Upload a file to scan and classify sensitive information.
+              Explore the sample scan workflow. This preview does not scan files.
             </p>
 
             <div className="bg-white border-2 border-dashed border-gray-300 rounded-2xl p-16 text-center hover:border-blue-400 hover:bg-blue-50/40 transition-all duration-300">
@@ -215,21 +217,18 @@ function App() {
               </div>
 
               <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                Drag & Drop Files
+                Explore a sample scan
               </h3>
 
               <p className="text-gray-500 mb-1">
-                or Browse Files
+                File upload is not available in this preview.
               </p>
 
               <p className="text-gray-400 text-sm mb-6">
-                Select a CSV, JSON, or text file for classification.
+                The next screen displays pre-filled example results.
               </p>
 
-              <input
-                type="file"
-                className="block mx-auto text-gray-600"
-              />
+              
 
               <div className="flex flex-wrap justify-center gap-2 mt-6 mb-8">
                 <Badge variant="gray">CSV</Badge>
@@ -243,7 +242,7 @@ function App() {
                 onClick={() => setActivePage("results")}
                 className="bg-blue-600 text-white px-6 py-3 rounded-xl hover:bg-blue-700 hover:scale-105 active:scale-95 transition-all duration-200 shadow-sm hover:shadow-lg"
               >
-                Start Scan
+                View Sample Results
               </button>
             </div>
           </>
@@ -256,13 +255,13 @@ function App() {
             </h2>
 
             <p className="text-gray-500 mb-6">
-              Review the sensitive information detected in your uploaded file.
+              Illustrative results using sample data; no file has been scanned.
             </p>
 
             {/* Success banner */}
             <div className="flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 rounded-xl px-5 py-4 mb-8">
               <CheckCircle className="w-5 h-5" />
-              <span className="font-medium">Scan completed successfully</span>
+              <span className="font-medium">Sample results shown — no scan was performed</span>
             </div>
 
             {/* Scan Summary */}
@@ -346,7 +345,7 @@ function App() {
             <DetectionTable rows={detectionDetails} />
 
             <div className="flex gap-4 mt-8">
-              <Button onClick={() => console.log("Download Report clicked")}>
+              <Button disabled title="Not available in this preview">
                 <FileText className="w-4 h-4" />
                 Download Report
               </Button>
@@ -355,7 +354,7 @@ function App() {
                 variant="secondary"
                 onClick={() => setActivePage("scan")}
               >
-                Scan Another File
+                Back to Sample Scan
               </Button>
             </div>
           </>
@@ -368,7 +367,7 @@ function App() {
             </h2>
 
             <p className="text-gray-500 mb-10">
-              Manage and download previously generated scan reports.
+              Explore sample reports. Downloads are not available in this preview.
             </p>
 
             {/* Search + Filter */}
@@ -378,7 +377,7 @@ function App() {
                   <Search className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    placeholder="Search by file name..."
+                    disabled title="Not available in this preview" placeholder="Search unavailable in preview"
                     className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -387,7 +386,7 @@ function App() {
                   <Filter className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
                   <select
                     className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                    defaultValue="All"
+                    defaultValue="All" disabled title="Filtering is not available in this preview"
                   >
                     <option value="All">All</option>
                     <option value="High">High</option>
@@ -443,7 +442,7 @@ function App() {
                         <td className="px-6 py-4">
                           <Button
                             variant="secondary"
-                            onClick={() => console.log("Downloading report")}
+                            disabled title="Not available in this preview"
                           >
                             <Download className="w-4 h-4" />
                             Download
@@ -465,7 +464,7 @@ function App() {
             </h2>
 
             <p className="text-gray-500 mb-10">
-              View previously scanned files and manage scan history.
+              Explore sample scan history. These entries are illustrative.
             </p>
 
             {/* Search + Filter */}
@@ -475,7 +474,7 @@ function App() {
                   <Search className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    placeholder="Search scan history..."
+                    disabled title="Not available in this preview" placeholder="Search unavailable in preview"
                     className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -484,7 +483,7 @@ function App() {
                   <Filter className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
                   <select
                     className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-                    defaultValue="All"
+                    defaultValue="All" disabled title="Filtering is not available in this preview"
                   >
                     <option value="All">All</option>
                     <option value="Completed">Completed</option>
@@ -570,13 +569,13 @@ function App() {
                             </td>
                             <td className="px-6 py-4">
                               <div className="flex gap-2">
-                                <Button onClick={() => console.log("Viewing scan")}>
+                                <Button disabled title="Not available in this preview">
                                   <Eye className="w-4 h-4" />
                                   View
                                 </Button>
                                 <Button
                                   variant="secondary"
-                                  onClick={() => console.log("Deleting scan")}
+                                  disabled title="Not available in this preview"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                   Delete

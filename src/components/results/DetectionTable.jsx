@@ -5,7 +5,8 @@
 // not perform masking itself, it only displays whatever string it receives.
 
 import { Mail, Phone, Shield, FileText, User } from "lucide-react"
-import Badge, { confidenceVariant } from "../ui/Badge"
+import Badge from "../ui/Badge"
+import { confidenceVariant } from "../ui/badgeVariants"
 
 const TYPE_ICON = {
   Email: Mail,

@@ -24,6 +24,16 @@ Registration requires a password of at least 10 characters and no more than 72 U
 
 ## Host the demo
 
+### Railway
+
+Create a Railway project from this GitHub repository's `main` branch. Keep the service root at the repository root so Railway finds the `Dockerfile`, which builds the React app and runs the Express server.
+
+1. Add a MongoDB service to the same Railway project. In the app service's Variables tab, set `MONGO_URI` to a reference to the MongoDB service's private connection URI. Use the URI with the `.railway.internal` hostname so the app connects over Railway's private network.
+2. In the app service, set `JWT_SECRET` to a random value of at least 32 bytes. Use the generator in the local setup instructions above.
+3. In the app service's settings, set the health check path to `/healthz` and generate a public domain for the web service. Use synthetic files for the hosted demo.
+
+### Render
+
 The root `render.yaml` defines a Render web service that serves the React build and the API from the same HTTPS origin. Connect this repository's `main` branch as a Render Blueprint. Supply `MONGO_URI` in Render's environment settings for a dedicated demo database. The Blueprint generates `JWT_SECRET` for the service. If using MongoDB Atlas, allow the web service's outbound addresses in Atlas. Use synthetic files for the hosted demo.
 
 The hosted app is served at `/`, and `/healthz` reports when the database connection is ready. For the optional local watcher, set `DCP_API_URL` to the hosted HTTPS origin.

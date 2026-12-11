@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/authMiddleware');
 const Event = require('../models/MonitoringEvent');
+const { getPolicy } = require('../services/policyService');
 const allowed = new Set(['email', 'phone', 'pan', 'card', 'aws_key']);
 const statuses = ['New', 'Under Review', 'Resolved', 'False Positive'];
 
@@ -19,14 +20,22 @@ router.post('/events', async (req, res) => {
     return res.status(400).json({ success: false, message: 'Invalid monitoring event.' });
   }
   try {
-    const event = await Event.create({ userId: req.user.id, filename, findings: findings.map(({ type, count }) => ({ type, count })), observedAt: date });
+    const levels = await getPolicy(req.user.id);
+    const rank = { Public: 0, Internal: 1, Confidential: 2, 'Highly Confidential': 3 };
+    const score = Math.max(...findings.map(f => rank[levels[f.type]] ?? 1));
+    const priority = ['Low', 'Medium', 'High', 'Critical'][score];
+    const event = await Event.create({ userId: req.user.id, filename, findings: findings.map(({ type, count }) => ({ type, count })), priority, observedAt: date });
     res.status(201).json({ success: true, data: event });
   } catch (_) { res.status(500).json({ success: false, message: 'Could not save monitoring event.' }); }
 });
 router.patch('/events/:id', async (req, res) => {
-  if (!statuses.includes(req.body?.status)) return res.status(400).json({ success: false, message: 'Invalid status.' });
+  const { status, notes } = req.body || {};
+  if ((status === undefined && notes === undefined) || (status !== undefined && !statuses.includes(status)) || (notes !== undefined && (typeof notes !== 'string' || notes.length > 2000))) return res.status(400).json({ success: false, message: 'Invalid review update.' });
+  const update = {};
+  if (status !== undefined) update.status = status;
+  if (notes !== undefined) update.notes = notes;
   try {
-    const event = await Event.findOneAndUpdate({ _id: req.params.id, userId: req.user.id }, { status: req.body.status }, { returnDocument: 'after' });
+    const event = await Event.findOneAndUpdate({ _id: req.params.id, userId: req.user.id }, { $set: update }, { returnDocument: 'after', runValidators: true });
     if (!event) return res.status(404).json({ success: false, message: 'Event not found.' });
     res.json({ success: true, data: event });
   } catch (_) { res.status(400).json({ success: false, message: 'Could not update monitoring event.' }); }

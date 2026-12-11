@@ -4,6 +4,7 @@ const { scanDataset } = require('../services/detectionService');
 const { createFile } = require('../services/fileService');
 const { createReport } = require('../services/reportService');
 const File = require('../models/File');
+const { getPolicy } = require('../services/policyService');
 
 const uploadFile = async (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, message: 'Choose a file to scan.' });
@@ -17,7 +18,7 @@ const uploadFile = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Could not read file contents. Check the format, ensure it is not empty, and note that scanned images require OCR.' });
     }
     const summary = { rowCount: rows.length, columnCount: new Set(rows.flatMap(row => Object.keys(row))).size };
-    const result = scanDataset(rows);
+    const result = scanDataset(rows, await getPolicy(req.user.id));
     fileDoc = await createFile({ userId: req.user.id, originalName: req.file.originalname, fileType: req.file.mimetype || 'application/octet-stream', fileSize: req.file.size });
     let report;
     try {

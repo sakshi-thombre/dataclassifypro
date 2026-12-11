@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ShieldCheck, Upload, FileText, LogOut, AlertTriangle } from 'lucide-react'
 import Monitoring from './components/Monitoring'
+import PolicyEditor from './components/PolicyEditor'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
@@ -19,6 +20,7 @@ export default function App() {
   const [file, setFile] = useState(null)
   const [reports, setReports] = useState([])
   const [events, setEvents] = useState([])
+  const [policy, setPolicy] = useState(null)
   const [selected, setSelected] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -28,6 +30,8 @@ export default function App() {
     setReports(data.data)
     const observations = await request('/api/monitor/events', {}, t)
     setEvents(observations.data)
+    const rules = await request('/api/policy', {}, t)
+    setPolicy(rules.levels)
   }
   async function authenticate(event) {
     event.preventDefault(); setBusy(true); setMessage('')
@@ -65,12 +69,20 @@ export default function App() {
     try { await request(`/api/monitor/events/${id}`, { method: 'DELETE' }, token); await loadReports() }
     catch (e) { setMessage(e.message) }
   }
+  async function savePolicy(levels) {
+    try { await request('/api/policy', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ levels }) }, token); setPolicy(levels); setMessage('Classification rules saved for future scans.') }
+    catch (e) { setMessage(e.message) }
+  }
+  async function saveNotes(id, notes) {
+    try { await request(`/api/monitor/events/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes }) }, token); await loadReports(); setMessage('Review notes saved.') }
+    catch (e) { setMessage(e.message) }
+  }
   async function updateStatus(id, status) {
     setMessage('')
     try { await request(`/api/monitor/events/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }, token); await loadReports() }
     catch (e) { setMessage(e.message) }
   }
-  function signOut() { setToken(''); setReports([]); setEvents([]); setSelected(null); setMessage('') }
+  function signOut() { setToken(''); setReports([]); setEvents([]); setPolicy(null); setSelected(null); setMessage('') }
   return <div className="min-h-screen bg-slate-50 text-slate-900">
     <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5"><div className="flex items-center gap-3"><div className="rounded-xl bg-blue-600 p-2 text-white"><ShieldCheck size={23}/></div><div><h1 className="text-lg font-bold">DataClassifyPro</h1><p className="text-xs text-slate-500">Sensitive data review prototype</p></div></div>{token && <button onClick={signOut} className="flex items-center gap-2 text-sm text-slate-600 hover:text-blue-700"><LogOut size={16}/> Sign out</button>}</div></header>
     <main className="mx-auto max-w-6xl px-6 py-10">
@@ -81,7 +93,8 @@ export default function App() {
         <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]"><div className="space-y-6"><section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h3 className="flex items-center gap-2 text-lg font-semibold"><Upload size={20}/> Scan a file</h3><p className="mt-2 text-sm text-slate-500">CSV, XLSX, JSON, TXT, text-based PDF or DOCX · up to 10 MB · first Excel sheet only</p><form onSubmit={scan} className="mt-5 space-y-4"><input required type="file" accept=".csv,.xlsx,.json,.txt,.pdf,.docx" onChange={e => setFile(e.target.files[0])} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-medium file:text-blue-700"/><button disabled={busy || !file} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Scanning…' : 'Scan file'}</button></form><button type="button" onClick={() => download("sample-data.csv", "name,email\nExample Person,person@example.com\n", "text/csv")} className="mt-4 text-sm font-medium text-blue-700 hover:underline">Download a synthetic sample CSV</button><p className="mt-4 text-xs leading-5 text-slate-500">Files are temporarily stored on the server for processing and deleted after the request. Scan summaries and filenames are saved.</p></section>
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h3 className="flex items-center gap-2 text-lg font-semibold"><FileText size={20}/> Scan history</h3><div className="mt-4 space-y-2">{reports.length === 0 ? <p className="text-sm text-slate-500">No saved scans yet.</p> : reports.map(report => <button key={report._id} onClick={() => setSelected(report)} className="flex w-full items-center justify-between gap-4 rounded-lg border border-slate-100 p-3 text-left hover:bg-slate-50"><span className="min-w-0"><span className="block truncate text-sm font-medium">{report.fileId?.originalName || 'File unavailable'}</span><span className="text-xs text-slate-500">{new Date(report.createdAt).toLocaleString()}</span></span><span className="text-xs font-semibold text-blue-700">{report.classification}</span></button>)}</div></section></div>
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h3 className="text-lg font-semibold">Scan results</h3>{!selected ? <div className="py-20 text-center text-sm text-slate-500">Scan a file or select a previous result to see its findings.</div> : <div className="mt-5 space-y-6"><div><p className="text-sm text-slate-500">File</p><p className="break-all font-semibold">{selected.fileId?.originalName}</p></div><div><p className="text-sm text-slate-500">Suggested classification</p><span className="mt-1 inline-block rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-700">{selected.classification}</span></div><p className="text-sm leading-6 text-slate-700">{selected.summary}</p><div><h4 className="font-semibold">Pattern matches</h4>{selected.analysisResults?.findings?.length ? <ul className="mt-3 space-y-2">{selected.analysisResults.findings.map(item => <li key={item.type} className="flex justify-between rounded-lg bg-slate-50 px-4 py-3 text-sm"><span>{item.label}</span><strong>{item.count}</strong></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No configured patterns matched.</p>}</div><div><h4 className="font-semibold">Suggested next steps</h4><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">{(selected.recommendations || []).map(item => <li key={item}>{item}</li>)}</ul></div><p className="text-xs leading-5 text-slate-500">{selected.analysisResults?.limitations}</p><div className="flex flex-wrap gap-5"><button onClick={downloadReport} className="text-sm font-medium text-blue-700 hover:underline">Download JSON report</button><button onClick={deleteReport} className="text-sm font-medium text-red-700 hover:underline">Delete saved result</button></div></div>}</section></div>
-        <Monitoring events={events} loading={busy} onRefresh={() => loadReports().catch(e => setMessage(e.message))} onStatus={updateStatus} onDelete={deleteEvent} />
+        <Monitoring events={events} loading={busy} onRefresh={() => loadReports().catch(e => setMessage(e.message))} onStatus={updateStatus} onDelete={deleteEvent} onNotes={saveNotes} />
+        {policy && <PolicyEditor key={JSON.stringify(policy)} initial={policy} onSave={savePolicy} />}
       </>}{message && <p role="alert" className="mt-6 rounded-lg bg-blue-50 p-4 text-sm text-blue-900">{message}</p>}
     </main>
   </div>

@@ -3,14 +3,16 @@ const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Event = require('../models/MonitoringEvent');
+const Policy = require('../models/Policy');
 
 test('observations require authentication, validate input, and scope updates to the owner', async () => {
   process.env.JWT_SECRET = 'test-only-secret';
   const id = '507f1f77bcf86cd799439011';
   User.findById = () => ({ select: async () => ({ id }) });
+  Policy.findOne = () => ({ lean: async () => null });
   let saved, query;
   Event.create = async data => (saved = { ...data, _id: '507f1f77bcf86cd799439013', status: 'New' });
-  Event.findOneAndUpdate = async (where, update) => { query = where; return { ...saved, ...update }; };
+  Event.findOneAndUpdate = async (where, update) => { query = where; return { ...saved, ...update.$set }; };
   const app = require('../app');
   const server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const url = `http://127.0.0.1:${server.address().port}/api/monitor/events`;

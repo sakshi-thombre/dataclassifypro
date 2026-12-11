@@ -5,6 +5,7 @@ const path = require('node:path');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const File = require('../models/File');
+const Policy = require('../models/Policy');
 const Report = require('../models/Report');
 const { scanDataset } = require('../services/detectionService');
 
@@ -22,6 +23,7 @@ test('authenticated scan saves a redacted report and removes temporary files', a
   const userId = '507f1f77bcf86cd799439011';
   const fileId = '507f1f77bcf86cd799439012';
   User.findById = () => ({ select: async () => ({ id: userId }) });
+  Policy.findOne = () => ({ lean: async () => null });
   File.create = async data => ({ ...data, _id: fileId });
   let saved;
   Report.create = async data => (saved = { ...data, _id: '507f1f77bcf86cd799439013', createdAt: new Date() });

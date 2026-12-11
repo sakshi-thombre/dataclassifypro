@@ -21,7 +21,7 @@ const rules = [
   { key: 'phone', label: 'Possible Indian phone numbers', regex: /(?<!\d)(?:\+91[ -]?)?[6-9]\d{4}[ -]?\d{5}(?!\d)/g },
 ];
 
-function scanDataset(rows) {
+function scanDataset(rows, levels = policy.levels) {
   const counts = Object.fromEntries(rules.map(rule => [rule.key, 0]));
   function visit(value) {
     if (value === null || value === undefined) return;
@@ -38,9 +38,9 @@ function scanDataset(rows) {
   const findings = rules.filter(rule => counts[rule.key]).map(rule => ({
     type: rule.key, label: rule.label, count: counts[rule.key]
   }));
-  const matchedLevels = findings.map(item => policy.levels[item.type] || 'Internal');
-  const order = ['Internal', 'Confidential', 'Highly Confidential'];
-  const classification = findings.length ? matchedLevels.reduce((a, b) => order.indexOf(b) > order.indexOf(a) ? b : a, 'Internal') : 'Needs review';
+  const matchedLevels = findings.map(item => levels[item.type] || 'Internal');
+  const order = ['Public', 'Internal', 'Confidential', 'Highly Confidential'];
+  const classification = findings.length ? matchedLevels.reduce((a, b) => order.indexOf(b) > order.indexOf(a) ? b : a, 'Public') : 'Needs review';
   return {
     classification,
     findings,

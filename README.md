@@ -22,6 +22,12 @@ Requires Node.js 22.13+ or 24+ and a running MongoDB instance.
 
 Registration requires a password of at least 10 characters and no more than 72 UTF-8 bytes. Login and registration have an in-memory rate limit suitable only for local use. The frontend keeps the login token in memory; signing out or refreshing clears the session. Scan reports persist in MongoDB. This is a local-development setup, not a production deployment configuration.
 
+## Host the demo
+
+The root `render.yaml` defines a Render web service that serves the React build and the API from the same HTTPS origin. Connect this repository's `main` branch as a Render Blueprint. Supply `MONGO_URI` in Render's environment settings for a dedicated demo database. The Blueprint generates `JWT_SECRET` for the service. If using MongoDB Atlas, allow the web service's outbound addresses in Atlas. Use synthetic files for the hosted demo.
+
+The hosted app is served at `/`, and `/healthz` reports when the database connection is ready. For the optional local watcher, set `DCP_API_URL` to the hosted HTTPS origin.
+
 ## Checks
 
 Run `node --test tests/*.test.js` and `node testParser.js` in `backend`; run `npm run build` and `npm run lint` in `frontend`. The default upload tests use mocked database models. To run the separate real-database workflow test, start a local MongoDB server, then from `backend` run `DCP_TEST_MONGO=mongodb://127.0.0.1:27017 node --test tests/integration/*.test.js`. It creates and deletes a randomly named test database; use a disposable local instance, not production.

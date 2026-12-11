@@ -1,6 +1,8 @@
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
+const path = require('node:path');
+const mongoose = require('mongoose');
 
 // Import routes
 const authRoutes = require('./routes/authRoutes');
@@ -15,7 +17,7 @@ const app = express();
 app.use(morgan('dev'));
 
 // cors allows our frontend (when we have one) to connect to this API
-app.use(cors());
+if (process.env.SERVE_FRONTEND !== 'true') app.use(cors());
 
 // express.json allows our server to parse JSON bodies in incoming requests
 app.use(express.json());
@@ -37,12 +39,15 @@ app.use('/api', reportRoutes);
 app.use('/api/monitor', require('./routes/monitorRoutes'));
 app.use('/api/policy', require('./routes/policyRoutes'));
 
-// Base route for sanity check
-app.get('/', (req, res) => {
-  res.status(200).json({
-    message: "Welcome to the Data Classify Pro API!",
-    status: "Active"
-  });
+app.get('/healthz', (req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ ready });
 });
+
+if (process.env.SERVE_FRONTEND === 'true') {
+  app.use(express.static(path.resolve(__dirname, '../frontend/dist')));
+} else {
+  app.get('/', (req, res) => res.json({ message: 'Welcome to the Data Classify Pro API!', status: 'Active' }));
+}
 
 module.exports = app;

@@ -3,7 +3,7 @@ import { ShieldCheck, Upload, FileText, LogOut, AlertTriangle } from 'lucide-rea
 import Monitoring from './components/Monitoring'
 import PolicyEditor from './components/PolicyEditor'
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+const API = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000' : '')
 
 async function request(path, options = {}, token) {
   const headers = { ...options.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) }

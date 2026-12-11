@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: dataclassifypro
+    runtime: node
+    plan: free
+    healthCheckPath: /healthz
+    buildCommand: npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend
+    startCommand: npm start --prefix backend
+    envVars:
+      - key: NODE_VERSION
+        value: "24.22.3"
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false

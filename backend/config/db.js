@@ -5,9 +5,12 @@ const mongoose = require('mongoose');
 // takes time, and we don't want to freeze the rest of our application while waiting.
 const connectDB = async () => {
   try {
-    // Get the MongoDB URI from the environment variables (.env file).
-    // If it's not defined, we fall back to a local database path.
-    const mongoURI = process.env.MONGO_URI || 'mongodb://localhost:27017/dataclassifypro';
+    // Railway's MongoDB reference can be added as MONGO_URL.
+    const configuredURI = process.env.MONGO_URI?.trim() || process.env.MONGO_URL?.trim();
+    if (!configuredURI && process.env.RAILWAY_ENVIRONMENT_ID) {
+      throw new Error('Set MONGO_URI or MONGO_URL on the app service using the MongoDB connection reference.');
+    }
+    const mongoURI = configuredURI || 'mongodb://localhost:27017/dataclassifypro';
 
     // We use mongoose.connect to establish the connection.
     // 'await' tells Node.js to wait for the connection to resolve or reject before proceeding.
